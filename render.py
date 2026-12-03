@@ -1,10 +1,18 @@
-"""page.html -> 한 장짜리 이미지 (사용법: python3 -I render.py page.html out.jpg)"""
-import sys
+"""data.json + page.html -> 한 장짜리 이미지 (사용법: python3 -I render.py data.json out.jpg)"""
+import sys, json, re, os, tempfile
 from playwright.sync_api import sync_playwright
 from PIL import Image
 import io
 
-SRC, OUT = sys.argv[1], sys.argv[2]
+DATA, OUT = sys.argv[1], sys.argv[2]
+HERE = os.path.dirname(os.path.abspath(__file__))
+d = json.load(open(DATA, encoding='utf-8'))
+html = open(os.path.join(HERE, 'page.html'), encoding='utf-8').read()
+html = re.sub(r'<h1 id="ttl">.*?</h1>', lambda m: '<h1 id="ttl">%s</h1>' % d['title'], html, count=1, flags=re.S)
+html = re.sub(r'(id="asof">).*?(</p>)', lambda m: m.group(1) + d['asof'] + m.group(2), html, count=1, flags=re.S)
+html = re.sub(r'const T=\[.*?\];\nconst esc', lambda m: 'const T=' + json.dumps(d['T'], ensure_ascii=False) + ';\nconst esc', html, count=1, flags=re.S)
+SRC = os.path.join(tempfile.mkdtemp(), 'page.html')
+open(SRC, 'w', encoding='utf-8').write(html)
 S = 1.5            # 선명도 배율
 COLW = 600         # 테마 카드 한 칸의 CSS 너비(모바일 카드 레이아웃이 켜지는 폭)
 GUT, PAD = 30, 40  # 이미지 픽셀 단위 여백
